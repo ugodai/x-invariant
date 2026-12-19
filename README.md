@@ -1,28 +1,22 @@
 # x-invariant
 
-Minimal Proof-of-Invariant (PoI) module core for UGODAI.
+## Persistent registry (v0.2 patch)
 
-This first patch establishes a deterministic invariant registry and verification
-engine. It intentionally keeps the core independent of Cosmos SDK APIs so the
-same checks can be unit-tested without spinning up an application. A thin
-Cosmos SDK keeper/module adapter is the next integration step.
+The `keeper.StoreKeeper` stores `InvariantDescriptor` metadata in the module's
+Cosmos SDK KVStore. Executable `types.Invariant` implementations remain
+runtime Go objects and are not serialized into chain state.
 
-## Scope
+`InitGenesis` imports a validated, ID-sorted `GenesisState`; `ExportGenesis`
+returns descriptors in deterministic ID order. This patch targets Cosmos SDK
+v0.50.13 and uses the SDK `sdk.Context` / `StoreKey` KVStore API.
 
-- Register invariant implementations by stable ID and version.
-- Reject duplicate IDs and invalid definitions.
-- Verify one invariant or all registered invariants in stable ID order.
-- Return structured results with block height and state commitment.
-- No custom consensus, CometBFT fork, or ABCI override.
-
-## Run
+Apply and test:
 
 ```sh
+git am 0002-persistent-invariant-registry.patch
 go test ./...
 ```
 
-## Initial boundary
-
-A successful invariant check is only as strong as its implementation and input
-context. A state hash/commitment does not, by itself, prove semantic correctness
-of an arbitrary state transition.
+The app must mount a dedicated KVStore key named `invariant` and pass that key
+to `keeper.NewStoreKeeper`. This patch does not yet add application-specific
+module-manager wiring, message/query services, or consensus-critical checks.
